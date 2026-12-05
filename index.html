@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de Herbicida</title>
+<meta name="theme-color" content="#166534">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Herbicida">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --verde:#166534; --verde-esc:#0f4d27; --verde-claro:#dcefd9; --papel:#eef3e8;
+  --tinta:#13261a; --suave:#5b6b60; --linha:#cfdac9; --amarelo:#f5c518; --branco:#fff;
+  --zap:#128c4a;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--papel);color:var(--tinta);font-size:17px;line-height:1.4;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+header{
+  background:var(--verde);color:#fff;
+  padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;
+}
+header h1{font-size:1.2rem;font-weight:700;letter-spacing:.01em}
+main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h2{font-size:1.15rem;font-weight:700;margin:26px 0 10px}
+h2:first-child{margin-top:0}
+.dica{color:var(--suave);font-size:.95rem;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+input,select{
+  font:inherit;font-size:17px;width:100%;min-height:48px;padding:10px 12px;
+  border:1.5px solid var(--linha);border-radius:10px;background:#fff;color:var(--tinta);
+}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--amarelo);outline-offset:1px;border-color:var(--verde)}
+.campo{margin-bottom:14px}
+.seg{display:flex;border:1.5px solid var(--verde);border-radius:10px;overflow:hidden;margin-top:8px}
+.seg button{
+  flex:1;min-height:46px;border:0;background:#fff;color:var(--verde);font:inherit;font-weight:600;cursor:pointer;
+}
+.seg button+button{border-left:1.5px solid var(--verde)}
+.seg button[aria-pressed="true"]{background:var(--verde);color:#fff}
+.conv{margin-top:10px;font-weight:600;color:var(--verde)}
+.conv:empty{display:none}
+
+/* gavetas */
+.gaveta{background:#fff;border:1.5px solid var(--linha);border-radius:12px;margin-bottom:8px;overflow:hidden;position:relative}
+.gaveta.tem{border-color:var(--verde)}
+.gaveta.tem::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--amarelo)}
+.g-topo{
+  width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+  background:none;border:0;font:inherit;padding:14px 16px 14px 20px;min-height:60px;cursor:pointer;color:inherit;
+}
+.g-topo b{display:block;font-size:1.02rem}
+.g-topo small{display:block;color:var(--suave);font-size:.88rem;margin-top:1px}
+.gaveta.tem .g-topo small{color:var(--verde);font-weight:600}
+.g-topo .txt{flex:1;min-width:0}
+.seta{width:12px;height:12px;border-right:3px solid var(--verde);border-bottom:3px solid var(--verde);transform:rotate(45deg);transition:transform .2s;flex:none;margin-right:4px}
+.gaveta.aberta .seta{transform:rotate(-135deg)}
+.g-corpo{display:none;border-top:1px solid var(--linha)}
+.gaveta.aberta .g-corpo{display:block}
+.opcao{
+  width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);
+  font:inherit;padding:12px 16px 12px 20px;min-height:52px;cursor:pointer;color:inherit;
+}
+.opcao:last-of-type{border-bottom:0}
+.marca{width:22px;height:22px;border:2px solid var(--verde);flex:none;border-radius:50%;display:grid;place-items:center}
+.multi .marca{border-radius:6px}
+.opcao[aria-checked="true"] .marca{background:var(--verde)}
+.opcao[aria-checked="true"] .marca::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.opcao .lab{color:var(--suave);font-size:.9rem;margin-left:auto}
+.campos{background:var(--verde-claro);padding:14px 16px 16px 20px;border-bottom:1px solid var(--linha)}
+.linha2{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.par{position:relative}
+.par em{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--suave);pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 12px;font-size:.85rem;color:var(--suave)}
+.chips button{
+  border:1.5px solid var(--verde);background:#fff;color:var(--verde);font:inherit;font-weight:600;font-size:.9rem;
+  border-radius:999px;padding:4px 12px;min-height:34px;cursor:pointer;
+}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.res div{background:#fff;border-radius:8px;padding:8px 10px}
+.res span{display:block;font-size:.78rem;color:var(--suave)}
+.res strong{font-size:1.02rem;display:block}
+.res .aviso{grid-column:1/-1;background:none;padding:0;color:var(--suave);font-size:.92rem}
+.vazio{color:var(--suave);padding:6px 2px}
+.total{margin-top:14px;font-weight:700;font-size:1.05rem}
+
+/* enviar */
+pre{
+  white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.95rem;background:#fff;border:1.5px solid var(--linha);
+  border-radius:12px;padding:14px;max-height:300px;overflow:auto;
+}
+.btns{display:flex;gap:8px;margin:10px 0 18px;flex-wrap:wrap}
+.btn{
+  flex:1 1 150px;min-height:50px;border-radius:10px;border:1.5px solid var(--verde);background:#fff;color:var(--verde);
+  font:inherit;font-weight:700;cursor:pointer;padding:10px 14px;
+}
+.btn.cheio{background:var(--verde);color:#fff}
+.btn.zap{background:var(--zap);border-color:var(--zap);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.sub{font-weight:700;margin:6px 0 8px;font-size:1rem}
+#prev{display:block;width:100%;border:1.5px solid var(--linha);border-radius:12px;background:#fff;margin-bottom:10px}
+#prev[hidden]{display:none}
+.limpar{display:block;margin:6px auto 0;background:none;border:0;color:var(--suave);font:inherit;text-decoration:underline;padding:10px;cursor:pointer}
+footer{margin-top:26px}
+#instalar{width:100%}
+#toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%) translateY(20px);
+  background:var(--tinta);color:#fff;padding:12px 18px;border-radius:10px;font-size:.95rem;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;max-width:90vw;text-align:center;z-index:9
+}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Calculadora de Herbicida</h1></header>
+
+<main>
+  <h2>Área do cliente</h2>
+  <p class="dica">Adicione o nome do cliente e o tamanho da área da aplicação.</p>
+  <div class="campo">
+    <label for="cliente">Nome do cliente</label>
+    <input id="cliente" type="text" autocomplete="off" autocapitalize="words" placeholder="Ex.: João da Silva">
+  </div>
+  <div class="campo">
+    <label for="area">Tamanho da área</label>
+    <input id="area" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+    <div class="seg" role="group" aria-label="Unidade da área">
+      <button type="button" data-un="alq" aria-pressed="true">Alqueires</button>
+      <button type="button" data-un="ha" aria-pressed="false">Hectares</button>
+    </div>
+    <div class="conv" id="conv" aria-live="polite"></div>
+  </div>
+
+  <h2>Produtos</h2>
+  <div id="gavetas"></div>
+  <div class="total" id="totalGeral"></div>
+
+  <h2>Enviar pro cliente</h2>
+  <div class="sub">Texto pro WhatsApp</div>
+  <pre id="texto">Escolha os produtos para gerar o texto.</pre>
+  <div class="btns">
+    <button class="btn" id="copiar" type="button" disabled>Copiar texto</button>
+    <button class="btn zap" id="zap" type="button" disabled>Abrir no WhatsApp</button>
+  </div>
+
+  <div class="sub">Imagem do orçamento</div>
+  <img id="prev" alt="Prévia da imagem do orçamento" hidden>
+  <div class="btns">
+    <button class="btn cheio" id="enviarImg" type="button" disabled>Abrir imagem no WhatsApp</button>
+    <button class="btn" id="baixar" type="button" disabled>Baixar PNG</button>
+  </div>
+
+  <button class="limpar" id="limpar" type="button">Começar novo cálculo</button>
+
+  <footer><button class="btn cheio" id="instalar" type="button">Instalar app</button></footer>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+const ALQ = 4.84;
+
+/* ---------- catálogo (dose = só referência) ---------- */
+const GRUPOS = [
+  {id:'dp',  nome:'2,4D + Picloram', un:'L', doses:[3,3.5,4], prods:[['Famoso','UPL'],['Pampa','BRA']]},
+  {id:'pic', nome:'Picloram', un:'L', doses:[0.8,1,1.5], prods:[['Browser','UPL'],['Danado','UPL'],['Batalha','BRA'],['Campestre','BRA']]},
+  {id:'tri', nome:'Triclopir', un:'L', doses:[0.8,1,1.5], prods:[['Triclon','UPL',20],['TricloMais','BRA'],['Trytor','BRA']]},
+  {id:'dpm', nome:'2,4D + Picloram + Metsulfurom', un:'kg', doses:[2,2.5], prods:[['OLEA','',5]]},
+  {id:'fp',  nome:'Fluroxipir + Picloram', un:'L', doses:[2,2.5,3], prods:[['Albero','UPL',20],['Xenon','BRA']]},
+  {id:'flu', nome:'Fluroxipir', un:'L', doses:[2,2.5,3], prods:[['Fluroxipir','BRA']]},
+  {id:'met', nome:'Metsulfurom', un:'kg', doses:[], prods:[['Metsulfurom','UPL']]},
+  {id:'ins', nome:'Inseticida', un:'L', doses:[], multi:true, prods:[['Sperto','UPL'],['Zeus','']]},
+  {id:'fun', nome:'Fungicida', un:'L', doses:[], multi:true, prods:[['Zebu','UPL'],['Fornax','EKOA']]},
+  {id:'adu', nome:'Adubos', un:'L', doses:[], multi:true, prods:[['K-tionic','UPL',1],['Biozyme','UPL'],['Raizal','UPL']]}
+];
+GRUPOS.forEach(g => {
+  g.prods = g.prods.map((p,i) => ({id:g.id+i, nome:p[0], lab:p[1]||'', pack:p[2]||0, grupo:g}));
+});
+const TODOS = GRUPOS.flatMap(g => g.prods);
+
+/* ---------- estado ---------- */
+const CHAVE = 'calc-herbicida-v1';
+let st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs:{}};
+try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && typeof s === 'object') st = Object.assign(st, s); } catch(e){}
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch(e){} };
+
+/* ---------- utilitários ---------- */
+const $ = s => document.querySelector(s);
+const num = v => { const n = parseFloat(String(v).replace(/\./g,'').replace(',','.')); return isFinite(n) && n > 0 ? n : 0; };
+const numSimples = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) && n > 0 ? n : 0; };
+const r6 = x => Math.round(x*1e6)/1e6;
+const fmt = (n,d=2) => (Math.round(n*10**d)/10**d).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const areaHa = () => { const v = numSimples(st.area); return st.un === 'alq' ? r6(v*ALQ) : r6(v); };
+const packDe = p => st.packs[p.id] !== undefined ? st.packs[p.id] : (p.pack || '');
+const item = p => st.items[p.id] || (st.items[p.id] = {on:false, dose:'', un:p.grupo.un});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2800); }
+
+function calc(p){
+  const it = item(p), ha = areaHa(), dose = numSimples(it.dose), pack = numSimples(packDe(p));
+  const need = r6(dose*ha);
+  const n = pack > 0 ? Math.ceil(need/pack - 1e-9) : 0;
+  const sobra = Math.max(0, r6(n*pack - need));
+  return {it, ha, dose, pack, need, n, sobra, ok: ha>0 && dose>0 && pack>0};
+}
+const selecionados = () => TODOS.filter(p => item(p).on);
+const linhas = () => selecionados().map(p => ({p, c:calc(p)})).filter(x => x.c.ok);
+
+function areaTexto(mineiro){
+  const v = numSimples(st.area), ha = areaHa();
+  if (st.un === 'ha') return fmt(ha) + ' ha';
+  return fmt(v) + (v === 1 ? ' alqueire' : ' alqueires') + (mineiro ? (v === 1 ? ' mineiro' : ' mineiros') : '') + ' (' + fmt(ha) + ' ha)';
+}
+
+/* ---------- gavetas ---------- */
+function render(){
+  const box = $('#gavetas'); box.innerHTML = '';
+  GRUPOS.forEach(g => {
+    const sel = g.prods.filter(p => item(p).on);
+    const aberta = st.open === g.id;
+    const d = document.createElement('section');
+    d.className = 'gaveta' + (aberta ? ' aberta' : '') + (sel.length ? ' tem' : '') + (g.multi ? ' multi' : '');
+    const sub = sel.length ? sel.map(p => p.nome + (p.lab ? ' ' + p.lab : '')).join(', ') : 'Toque para escolher';
+    let h = '<button type="button" class="g-topo" data-g="'+g.id+'" aria-expanded="'+aberta+'"><span class="txt"><b>'+esc(g.nome)+'</b><small>'+esc(sub)+'</small></span><span class="seta"></span></button><div class="g-corpo">';
+    g.prods.forEach(p => {
+      const it = item(p);
+      h += '<button type="button" class="opcao" role="'+(g.multi?'checkbox':'radio')+'" aria-checked="'+it.on+'" data-p="'+p.id+'"><span class="marca"></span><span>'+esc(p.nome)+'</span><span class="lab">'+esc(p.lab)+'</span></button>';
+      if (it.on) {
+        h += '<div class="campos">'
+          + '<label for="dose-'+p.id+'">Dose por hectare</label>'
+          + '<div class="linha2"><div class="par"><input id="dose-'+p.id+'" data-p="'+p.id+'" data-f="dose" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(it.dose)+'"></div>'
+          + '<select data-p="'+p.id+'" data-f="un" aria-label="Unidade da dose"><option'+(it.un==='L'?' selected':'')+'>L</option><option'+(it.un==='kg'?' selected':'')+'>kg</option></select></div>';
+        if (g.doses.length) {
+          h += '<div class="chips"><span>Usuais:</span>' + g.doses.map(x => '<button type="button" data-p="'+p.id+'" data-dose="'+x+'">'+fmt(x)+'</button>').join('') + '</div>';
+        } else h += '<div style="height:12px"></div>';
+        h += '<label for="pack-'+p.id+'">Embalagem ('+it.un+')</label>'
+          + '<input id="pack-'+p.id+'" data-p="'+p.id+'" data-f="pack" type="text" inputmode="decimal" autocomplete="off" placeholder="Tamanho da embalagem" value="'+esc(packDe(p))+'">'
+          + '<div class="res" id="res-'+p.id+'"></div></div>';
+      }
+    });
+    h += '</div>';
+    d.innerHTML = h;
+    box.appendChild(d);
+  });
+  atualizar();
+}
+
+function atualizar(){
+  selecionados().forEach(p => {
+    const el = document.getElementById('res-'+p.id); if (!el) return;
+    const c = calc(p), u = c.it.un;
+    if (!c.ha) el.innerHTML = '<div class="aviso">Informe a área do cliente.</div>';
+    else if (!c.dose) el.innerHTML = '<div class="aviso">Digite a dose por hectare.</div>';
+    else if (!c.pack) el.innerHTML = '<div class="aviso">Informe o tamanho da embalagem.</div>';
+    else el.innerHTML = '<div><span>Necessário</span><strong>'+fmt(c.need)+' '+u+'</strong></div>'
+      + '<div><span>Embalagens</span><strong>'+c.n+'</strong></div>'
+      + '<div><span>Sobra</span><strong>'+fmt(c.sobra)+' '+u+'</strong></div>';
+  });
+  const ha = areaHa(), v = numSimples(st.area);
+  $('#conv').textContent = !v ? '' : (st.un === 'alq' ? areaTexto(true).replace(/ \(.*/,'') + ' = ' + fmt(ha) + ' ha' : fmt(ha) + ' ha = ' + fmt(ha/ALQ) + ' alqueires mineiros');
+  const L = linhas(), tot = L.reduce((s,x) => s + x.c.n, 0);
+  $('#totalGeral').textContent = L.length ? 'Total: ' + tot + (tot === 1 ? ' embalagem' : ' embalagens') : '';
+  montarEnvio(L, tot);
+}
+
+/* ---------- texto + imagem ---------- */
+let textoZap = '';
+function montarEnvio(L, tot){
+  const tem = L.length > 0;
+  if (!tem) { textoZap = ''; $('#texto').textContent = 'Escolha os produtos, digite a dose e a embalagem para gerar o texto.'; }
+  else {
+    const out = ['*Orçamento de herbicida*', 'Cliente: ' + (st.cliente.trim() || '-'), 'Área: ' + areaTexto(true), 'Data: ' + new Date().toLocaleDateString('pt-BR'), ''];
+    L.forEach(({p,c}) => {
+      const u = c.it.un;
+      out.push('*' + p.nome + (p.lab ? ' ' + p.lab : '') + '* (' + p.grupo.nome + ')');
+      out.push('Dose: ' + fmt(c.dose) + ' ' + u + '/ha');
+      out.push('Quantidade: ' + fmt(c.need) + ' ' + u);
+      out.push('Embalagens: ' + c.n + ' de ' + fmt(c.pack) + ' ' + u);
+      out.push('Sobra: ' + fmt(c.sobra) + ' ' + u);
+      out.push('');
+    });
+    out.push('*Total: ' + tot + (tot === 1 ? ' embalagem*' : ' embalagens*'));
+    textoZap = out.join('\n');
+    $('#texto').textContent = textoZap;
+  }
+  ['copiar','zap','enviarImg','baixar'].forEach(i => $('#'+i).disabled = !tem);
+  clearTimeout(montarEnvio.t);
+  montarEnvio.t = setTimeout(() => gerarImagem(L), 250);
+}
+
+let imgBlob = null, imgUrl = null;
+function gerarImagem(L){
+  const prev = $('#prev');
+  if (!L.length) { imgBlob = null; prev.hidden = true; return; }
+  const W = 1080, P = 56, linhaH = 88, topo = 56 + 64 + 56 + 36, cab = 84;
+  const H = topo + cab + L.length*linhaH + P;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const fam = '"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+  x.fillStyle = '#fff'; x.fillRect(0,0,W,H);
+  x.textBaseline = 'middle';
+  x.fillStyle = '#13261a'; x.font = '700 50px '+fam;
+  x.fillText(corta(x, 'Cliente: ' + (st.cliente.trim() || '-'), W-2*P), P, 56+30);
+  x.fillStyle = '#166534'; x.font = '600 42px '+fam;
+  x.fillText(areaTexto(false), P, 56+64+34);
+  let y = topo;
+  x.fillStyle = '#166534'; x.fillRect(P, y, W-2*P, cab);
+  x.fillStyle = '#fff'; x.font = '700 38px '+fam;
+  x.textAlign = 'left'; x.fillText('Produto', P+28, y+cab/2);
+  x.textAlign = 'right'; x.fillText('Qnt. Produtos', W-P-28, y+cab/2);
+  y += cab;
+  L.forEach(({p,c}, i) => {
+    x.fillStyle = i%2 ? '#f3f7ef' : '#fff'; x.fillRect(P, y, W-2*P, linhaH);
+    x.strokeStyle = '#cfdac9'; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y+linhaH); x.lineTo(W-P, y+linhaH); x.stroke();
+    x.fillStyle = '#13261a'; x.font = '600 40px '+fam; x.textAlign = 'left';
+    x.fillText(corta(x, p.nome, 600), P+28, y+linhaH/2);
+    x.font = '700 44px '+fam; x.textAlign = 'right';
+    x.fillText(String(c.n), W-P-28, y+linhaH/2);
+    y += linhaH;
+  });
+  x.strokeStyle = '#166534'; x.lineWidth = 3; x.strokeRect(P+1.5, topo+1.5, W-2*P-3, cab+L.length*linhaH-3);
+  cv.toBlob(b => {
+    if (!b) return;
+    imgBlob = b;
+    if (imgUrl) URL.revokeObjectURL(imgUrl);
+    imgUrl = URL.createObjectURL(b);
+    prev.src = imgUrl; prev.hidden = false;
+  }, 'image/png');
+}
+function corta(ctx, t, max){
+  if (ctx.measureText(t).width <= max) return t;
+  while (t.length > 1 && ctx.measureText(t + '…').width > max) t = t.slice(0,-1);
+  return t + '…';
+}
+
+/* ---------- eventos ---------- */
+$('#cliente').value = st.cliente;
+$('#area').value = st.area;
+function marcaUn(){ document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.un === st.un)); }
+marcaUn();
+
+$('#cliente').addEventListener('input', e => { st.cliente = e.target.value; salvar(); atualizar(); });
+$('#area').addEventListener('input', e => { st.area = e.target.value; salvar(); atualizar(); });
+document.querySelector('.seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.un = b.dataset.un; marcaUn(); salvar(); atualizar();
+});
+
+const gav = $('#gavetas');
+gav.addEventListener('click', e => {
+  const t = e.target;
+  const topo = t.closest('.g-topo');
+  if (topo) { st.open = st.open === topo.dataset.g ? null : topo.dataset.g; salvar(); render(); return; }
+  const chip = t.closest('[data-dose]');
+  if (chip) {
+    const p = TODOS.find(q => q.id === chip.dataset.p);
+    item(p).dose = String(chip.dataset.dose).replace('.',','); salvar(); render(); return;
+  }
+  const op = t.closest('.opcao');
+  if (op) {
+    const p = TODOS.find(q => q.id === op.dataset.p), it = item(p);
+    const virar = !it.on;
+    if (!p.grupo.multi) p.grupo.prods.forEach(q => item(q).on = false);
+    it.on = virar;
+    salvar(); render();
+    if (virar) { const f = document.getElementById('dose-'+p.id); if (f) f.focus(); }
+  }
+});
+gav.addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f || f === 'un') return;
+  const p = TODOS.find(q => q.id === e.target.dataset.p);
+  if (f === 'dose') item(p).dose = e.target.value; else st.packs[p.id] = e.target.value;
+  salvar(); atualizar();
+});
+gav.addEventListener('change', e => {
+  if (e.target.dataset.f !== 'un') return;
+  const p = TODOS.find(q => q.id === e.target.dataset.p);
+  item(p).un = e.target.value; salvar(); render();
+});
+
+$('#copiar').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(textoZap); toast('Texto copiado'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = textoZap; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Texto copiado'); } catch(_) { toast('Não foi possível copiar'); }
+    ta.remove();
+  }
+});
+$('#zap').addEventListener('click', () => {
+  window.open('https://wa.me/?text=' + encodeURIComponent(textoZap), '_blank', 'noopener');
+});
+function nomeArq(){ return 'orcamento-' + (st.cliente.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'cliente') + '.png'; }
+$('#baixar').addEventListener('click', () => {
+  if (!imgBlob) return;
+  const a = document.createElement('a'); a.href = imgUrl; a.download = nomeArq(); document.body.appendChild(a); a.click(); a.remove();
+});
+$('#enviarImg').addEventListener('click', async () => {
+  if (!imgBlob) return;
+  const file = new File([imgBlob], nomeArq(), {type:'image/png'});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file]}); } catch(e){ /* cancelado */ }
+  } else {
+    $('#baixar').click(); toast('Imagem baixada. Abra a galeria e envie pelo WhatsApp.');
+  }
+});
+$('#limpar').addEventListener('click', () => {
+  if (!confirm('Limpar cliente, área e produtos?')) return;
+  const packs = st.packs;
+  st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs};
+  $('#cliente').value = ''; $('#area').value = ''; marcaUn(); salvar(); render();
+});
+
+/* ---------- PWA ---------- */
+let adiado = null;
+const jaInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (jaInstalado()) $('#instalar').hidden = true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); adiado = e; });
+addEventListener('appinstalled', () => { $('#instalar').hidden = true; adiado = null; });
+$('#instalar').addEventListener('click', async () => {
+  if (adiado) {
+    adiado.prompt();
+    try { await adiado.userChoice; } catch(e){}
+    adiado = null;
+  } else {
+    toast('No menu do navegador, toque em Instalar app ou Adicionar à tela inicial.');
+  }
+});
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+
+render();
+})();
+</script>
+</body>
+</html>
