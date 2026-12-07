@@ -1,4 +1,4 @@
-const VERSAO = 'calc-herbicida-v1';
+const VERSAO = 'calc-herbicida-v2';
 const ARQUIVOS = [
   '/',
   '/manifest.webmanifest',
