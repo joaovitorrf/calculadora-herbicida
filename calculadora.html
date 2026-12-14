@@ -143,6 +143,13 @@ footer{margin-top:26px}
 
   <h2>Produtos</h2>
   <div id="gavetas"></div>
+  <div class="campo" style="margin-top:14px">
+    <label>Forma de pagamento</label>
+    <div class="seg" id="cond" role="group" aria-label="Forma de pagamento">
+      <button type="button" data-cond="vista" aria-pressed="true">À vista</button>
+      <button type="button" data-cond="prazo" aria-pressed="false">A prazo</button>
+    </div>
+  </div>
   <div class="total" id="totalGeral"></div>
 
   <h2>Enviar pro cliente</h2>
@@ -195,7 +202,7 @@ const TODOS = GRUPOS.flatMap(g => g.prods);
 
 /* ---------- estado ---------- */
 const CHAVE = 'calc-herbicida-v1';
-let st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs:{}, precos:{}, prazos:{}};
+let st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs:{}, precos:{}, condicao:'vista'};
 try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && typeof s === 'object') st = Object.assign(st, s); } catch(e){}
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch(e){} };
 
@@ -213,8 +220,7 @@ const numPreco = v => {
 };
 const reais = centavos => 'R$ ' + (centavos/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const precoDe = p => st.precos[p.id] !== undefined ? st.precos[p.id] : '';
-const prazoDe = p => st.prazos[p.id] !== undefined ? st.prazos[p.id] : '';
-const TIPOS = [{nome:'à vista', de:precoDe}, {nome:'a prazo', de:prazoDe}];
+const nomeCond = () => st.condicao === 'prazo' ? 'a prazo' : 'à vista';
 const fmt = (n,d=2) => (Math.round(n*10**d)/10**d).toLocaleString('pt-BR',{maximumFractionDigits:d});
 const areaHa = () => { const v = numSimples(st.area); return st.un === 'alq' ? r6(v*ALQ) : r6(v); };
 const packDe = p => st.packs[p.id] !== undefined ? st.packs[p.id] : (p.pack || '');
@@ -231,11 +237,10 @@ function calc(p){
 }
 const selecionados = () => TODOS.filter(p => item(p).on);
 const linhas = () => selecionados().map(p => ({p, c:calc(p)})).filter(x => x.c.ok);
-function valorTotal(L, de){
-  if (!L.length || L.some(x => !numPreco(de(x.p)))) return 0;
-  return L.reduce((s,x) => s + Math.round(numPreco(de(x.p))*100) * x.c.n, 0);
+function valorTotal(L){
+  if (!L.length || L.some(x => !numPreco(precoDe(x.p)))) return 0;
+  return L.reduce((s,x) => s + Math.round(numPreco(precoDe(x.p))*100) * x.c.n, 0);
 }
-const totais = L => TIPOS.map(t => ({nome:t.nome, v:valorTotal(L, t.de)})).filter(t => t.v);
 
 function areaTexto(mineiro){
   const v = numSimples(st.area), ha = areaHa();
@@ -266,10 +271,8 @@ function render(){
         } else h += '<div style="height:12px"></div>';
         h += '<label for="pack-'+p.id+'">Embalagem ('+it.un+')</label>'
           + '<input id="pack-'+p.id+'" data-p="'+p.id+'" data-f="pack" type="text" inputmode="decimal" autocomplete="off" placeholder="Tamanho da embalagem" value="'+esc(packDe(p))+'">'
-          + '<label for="preco-'+p.id+'" style="margin-top:12px">Valor unitário à vista (R$ por embalagem)</label>'
+          + '<label for="preco-'+p.id+'" style="margin-top:12px">Valor unitário (R$ por embalagem)</label>'
           + '<input id="preco-'+p.id+'" data-p="'+p.id+'" data-f="preco" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(precoDe(p))+'">'
-          + '<label for="prazo-'+p.id+'" style="margin-top:12px">Valor unitário a prazo (R$ por embalagem)</label>'
-          + '<input id="prazo-'+p.id+'" data-p="'+p.id+'" data-f="prazo" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(prazoDe(p))+'">'
           + '<div class="res" id="res-'+p.id+'"></div></div>';
       }
     });
@@ -295,11 +298,9 @@ function atualizar(){
   $('#conv').textContent = !v ? '' : (st.un === 'alq' ? areaTexto(true).replace(/ \(.*/,'') + ' = ' + fmt(ha) + ' ha' : fmt(ha) + ' ha = ' + fmt(ha/ALQ) + ' alqueires mineiros');
   const L = linhas(), tot = L.reduce((s,x) => s + x.c.n, 0);
   let resumo = L.length ? 'Total: ' + tot + (tot === 1 ? ' embalagem' : ' embalagens') : '';
-  TIPOS.forEach(t => {
-    const valor = valorTotal(L, t.de), sem = L.filter(x => !numPreco(t.de(x.p))).map(x => x.p.nome);
-    if (valor) resumo += '\nValor total ' + t.nome + ': ' + reais(valor);
-    else if (sem.length && sem.length < L.length) resumo += '\nPra somar o total ' + t.nome + ', falta o valor de: ' + sem.join(', ');
-  });
+  const valor = valorTotal(L), sem = L.filter(x => !numPreco(precoDe(x.p))).map(x => x.p.nome);
+  if (valor) resumo += '\nValor total ' + nomeCond() + ': ' + reais(valor);
+  else if (sem.length && sem.length < L.length) resumo += '\nPra somar o valor total, falta o valor de: ' + sem.join(', ');
   $('#totalGeral').textContent = resumo;
   montarEnvio(L, tot);
 }
@@ -321,7 +322,8 @@ function montarEnvio(L, tot){
       out.push('');
     });
     out.push('*Total: ' + tot + (tot === 1 ? ' embalagem*' : ' embalagens*'));
-    totais(L).forEach(t => out.push('*Valor total ' + t.nome + ': ' + reais(t.v) + '*'));
+    const valor = valorTotal(L);
+    if (valor) out.push('*Valor total ' + nomeCond() + ': ' + reais(valor) + '*');
     textoZap = out.join('\n');
     $('#texto').textContent = textoZap;
   }
@@ -335,8 +337,8 @@ function gerarImagem(L){
   const prev = $('#prev');
   if (!L.length) { imgBlob = null; prev.hidden = true; return; }
   const W = 1080, P = 56, linhaH = 88, topo = 56 + 64 + 56 + 36, cab = 84;
-  const T = totais(L), totalH = 110;
-  const H = topo + cab + L.length*linhaH + (T.length ? 24 + T.length*(totalH+10) : 0) + P;
+  const valor = valorTotal(L), totalH = 110;
+  const H = topo + cab + L.length*linhaH + (valor ? 24 + totalH : 0) + P;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   const fam = '"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
@@ -362,15 +364,15 @@ function gerarImagem(L){
     y += linhaH;
   });
   x.strokeStyle = '#166534'; x.lineWidth = 3; x.strokeRect(P+1.5, topo+1.5, W-2*P-3, cab+L.length*linhaH-3);
-  T.forEach((t, i) => {
-    const yt = y + 24 + i*(totalH+10);
+  if (valor) {
+    const yt = y + 24;
     x.fillStyle = '#dcefd9'; x.fillRect(P, yt, W-2*P, totalH);
     x.fillStyle = '#f5c518'; x.fillRect(P, yt, 12, totalH);
     x.fillStyle = '#13261a'; x.font = '700 40px '+fam; x.textAlign = 'left';
-    x.fillText('Total ' + t.nome, P+36, yt+totalH/2);
+    x.fillText('Total ' + nomeCond(), P+36, yt+totalH/2);
     x.font = '700 52px '+fam; x.textAlign = 'right';
-    x.fillText(reais(t.v), W-P-28, yt+totalH/2, 600);
-  });
+    x.fillText(reais(valor), W-P-28, yt+totalH/2, 600);
+  }
   cv.toBlob(b => {
     if (!b) return;
     imgBlob = b;
@@ -388,7 +390,7 @@ function corta(ctx, t, max){
 /* ---------- eventos ---------- */
 $('#cliente').value = st.cliente;
 $('#area').value = st.area;
-function marcaUn(){ document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.un === st.un)); }
+function marcaUn(){ document.querySelectorAll('.seg button[data-un]').forEach(b => b.setAttribute('aria-pressed', b.dataset.un === st.un)); }
 marcaUn();
 
 $('#cliente').addEventListener('input', e => { st.cliente = e.target.value; salvar(); atualizar(); });
@@ -423,7 +425,6 @@ gav.addEventListener('input', e => {
   const p = TODOS.find(q => q.id === e.target.dataset.p);
   if (f === 'dose') item(p).dose = e.target.value;
   else if (f === 'preco') st.precos[p.id] = e.target.value;
-  else if (f === 'prazo') st.prazos[p.id] = e.target.value;
   else st.packs[p.id] = e.target.value;
   salvar(); atualizar();
 });
@@ -460,10 +461,17 @@ $('#enviarImg').addEventListener('click', async () => {
 });
 $('#limpar').addEventListener('click', () => {
   if (!confirm('Limpar cliente, área e produtos?')) return;
-  const packs = st.packs, precos = st.precos, prazos = st.prazos;
-  st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs, precos, prazos};
-  $('#cliente').value = ''; $('#area').value = ''; marcaUn(); salvar(); render();
+  const packs = st.packs, precos = st.precos;
+  st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs, precos, condicao:'vista'};
+  $('#cliente').value = ''; $('#area').value = ''; marcaUn(); marcaCond(); salvar(); render();
 });
+
+const marcaCond = () => document.querySelectorAll('#cond button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cond === (st.condicao || 'vista'))));
+$('#cond').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  st.condicao = b.dataset.cond; marcaCond(); salvar(); atualizar();
+});
+marcaCond();
 
 /* ---------- PWA ---------- */
 let adiado = null;
