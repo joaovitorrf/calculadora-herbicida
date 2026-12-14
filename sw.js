@@ -1,6 +1,7 @@
-const VERSAO = 'calc-herbicida-v2';
+const VERSAO = 'calc-herbicida-v3';
 const ARQUIVOS = [
   '/',
+  '/calculadora.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -29,11 +30,13 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copia = res.clone();
-          caches.open(VERSAO).then((c) => c.put('/', copia));
+          if (res.ok) {
+            const copia = res.clone();
+            caches.open(VERSAO).then((c) => c.put(req, copia));
+          }
           return res;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('/')))
     );
     return;
   }
