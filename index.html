@@ -91,7 +91,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--amarelo);o
 .res strong{font-size:1.02rem;display:block}
 .res .aviso{grid-column:1/-1;background:none;padding:0;color:var(--suave);font-size:.92rem}
 .vazio{color:var(--suave);padding:6px 2px}
-.total{margin-top:14px;font-weight:700;font-size:1.05rem}
+.total{margin-top:14px;font-weight:700;font-size:1.05rem;white-space:pre-line}
 
 /* enviar */
 pre{
@@ -195,7 +195,7 @@ const TODOS = GRUPOS.flatMap(g => g.prods);
 
 /* ---------- estado ---------- */
 const CHAVE = 'calc-herbicida-v1';
-let st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs:{}};
+let st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs:{}, precos:{}};
 try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && typeof s === 'object') st = Object.assign(st, s); } catch(e){}
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch(e){} };
 
@@ -204,6 +204,15 @@ const $ = s => document.querySelector(s);
 const num = v => { const n = parseFloat(String(v).replace(/\./g,'').replace(',','.')); return isFinite(n) && n > 0 ? n : 0; };
 const numSimples = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n) && n > 0 ? n : 0; };
 const r6 = x => Math.round(x*1e6)/1e6;
+// Aceita 89,90 / 89.90 / 1.250,00 / 1.250
+const numPreco = v => {
+  let t = String(v).replace(/[^\d.,]/g,'');
+  if (t.includes(',')) t = t.replace(/\./g,'').replace(',','.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g,'');
+  const n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0;
+};
+const reais = centavos => 'R$ ' + (centavos/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const precoDe = p => st.precos[p.id] !== undefined ? st.precos[p.id] : '';
 const fmt = (n,d=2) => (Math.round(n*10**d)/10**d).toLocaleString('pt-BR',{maximumFractionDigits:d});
 const areaHa = () => { const v = numSimples(st.area); return st.un === 'alq' ? r6(v*ALQ) : r6(v); };
 const packDe = p => st.packs[p.id] !== undefined ? st.packs[p.id] : (p.pack || '');
@@ -220,6 +229,10 @@ function calc(p){
 }
 const selecionados = () => TODOS.filter(p => item(p).on);
 const linhas = () => selecionados().map(p => ({p, c:calc(p)})).filter(x => x.c.ok);
+function valorTotal(L){
+  if (!L.length || L.some(x => !numPreco(precoDe(x.p)))) return 0;
+  return L.reduce((s,x) => s + Math.round(numPreco(precoDe(x.p))*100) * x.c.n, 0);
+}
 
 function areaTexto(mineiro){
   const v = numSimples(st.area), ha = areaHa();
@@ -250,6 +263,8 @@ function render(){
         } else h += '<div style="height:12px"></div>';
         h += '<label for="pack-'+p.id+'">Embalagem ('+it.un+')</label>'
           + '<input id="pack-'+p.id+'" data-p="'+p.id+'" data-f="pack" type="text" inputmode="decimal" autocomplete="off" placeholder="Tamanho da embalagem" value="'+esc(packDe(p))+'">'
+          + '<label for="preco-'+p.id+'" style="margin-top:12px">Valor unitário (R$ por embalagem)</label>'
+          + '<input id="preco-'+p.id+'" data-p="'+p.id+'" data-f="preco" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+esc(precoDe(p))+'">'
           + '<div class="res" id="res-'+p.id+'"></div></div>';
       }
     });
@@ -274,7 +289,11 @@ function atualizar(){
   const ha = areaHa(), v = numSimples(st.area);
   $('#conv').textContent = !v ? '' : (st.un === 'alq' ? areaTexto(true).replace(/ \(.*/,'') + ' = ' + fmt(ha) + ' ha' : fmt(ha) + ' ha = ' + fmt(ha/ALQ) + ' alqueires mineiros');
   const L = linhas(), tot = L.reduce((s,x) => s + x.c.n, 0);
-  $('#totalGeral').textContent = L.length ? 'Total: ' + tot + (tot === 1 ? ' embalagem' : ' embalagens') : '';
+  const valor = valorTotal(L), sem = L.filter(x => !numPreco(precoDe(x.p))).map(x => x.p.nome);
+  let resumo = L.length ? 'Total: ' + tot + (tot === 1 ? ' embalagem' : ' embalagens') : '';
+  if (valor) resumo += '\nValor total: ' + reais(valor);
+  else if (sem.length && sem.length < L.length) resumo += '\nPra somar o valor total, falta o valor de: ' + sem.join(', ');
+  $('#totalGeral').textContent = resumo;
   montarEnvio(L, tot);
 }
 
@@ -295,6 +314,8 @@ function montarEnvio(L, tot){
       out.push('');
     });
     out.push('*Total: ' + tot + (tot === 1 ? ' embalagem*' : ' embalagens*'));
+    const valor = valorTotal(L);
+    if (valor) out.push('*Valor total: ' + reais(valor) + '*');
     textoZap = out.join('\n');
     $('#texto').textContent = textoZap;
   }
@@ -308,7 +329,8 @@ function gerarImagem(L){
   const prev = $('#prev');
   if (!L.length) { imgBlob = null; prev.hidden = true; return; }
   const W = 1080, P = 56, linhaH = 88, topo = 56 + 64 + 56 + 36, cab = 84;
-  const H = topo + cab + L.length*linhaH + P;
+  const valor = valorTotal(L), totalH = valor ? 120 : 0;
+  const H = topo + cab + L.length*linhaH + (valor ? 24 + totalH : 0) + P;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   const fam = '"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
@@ -334,6 +356,15 @@ function gerarImagem(L){
     y += linhaH;
   });
   x.strokeStyle = '#166534'; x.lineWidth = 3; x.strokeRect(P+1.5, topo+1.5, W-2*P-3, cab+L.length*linhaH-3);
+  if (valor) {
+    const yt = y + 24;
+    x.fillStyle = '#dcefd9'; x.fillRect(P, yt, W-2*P, totalH);
+    x.fillStyle = '#f5c518'; x.fillRect(P, yt, 12, totalH);
+    x.fillStyle = '#13261a'; x.font = '700 42px '+fam; x.textAlign = 'left';
+    x.fillText('Valor total', P+36, yt+totalH/2);
+    x.font = '700 54px '+fam; x.textAlign = 'right';
+    x.fillText(reais(valor), W-P-28, yt+totalH/2, 620);
+  }
   cv.toBlob(b => {
     if (!b) return;
     imgBlob = b;
@@ -384,7 +415,9 @@ gav.addEventListener('click', e => {
 gav.addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f || f === 'un') return;
   const p = TODOS.find(q => q.id === e.target.dataset.p);
-  if (f === 'dose') item(p).dose = e.target.value; else st.packs[p.id] = e.target.value;
+  if (f === 'dose') item(p).dose = e.target.value;
+  else if (f === 'preco') st.precos[p.id] = e.target.value;
+  else st.packs[p.id] = e.target.value;
   salvar(); atualizar();
 });
 gav.addEventListener('change', e => {
@@ -420,8 +453,8 @@ $('#enviarImg').addEventListener('click', async () => {
 });
 $('#limpar').addEventListener('click', () => {
   if (!confirm('Limpar cliente, área e produtos?')) return;
-  const packs = st.packs;
-  st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs};
+  const packs = st.packs, precos = st.precos;
+  st = {cliente:'', area:'', un:'alq', open:null, items:{}, packs, precos};
   $('#cliente').value = ''; $('#area').value = ''; marcaUn(); salvar(); render();
 });
 
