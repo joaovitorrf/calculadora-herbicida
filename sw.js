@@ -1,4 +1,4 @@
-const VERSAO = 'calc-herbicida-v5';
+const VERSAO = 'calc-herbicida-v6';
 const ARQUIVOS = [
   '/',
   '/calculadora.html',
