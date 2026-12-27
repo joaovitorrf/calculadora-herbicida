@@ -108,12 +108,11 @@ let atual;
 function imagem(){
   const r=atual;if(r.erro)return alert(r.erro);
   const l=[['Cliente',val('cliente')||'-'],['Consultor',val('consultor')||'-'],['Categoria',val('cat')],['Animais',f(r.q)],['Peso médio',f(r.p)+' kg'],['Período',r.d+' dias'],['Consumo do fabricante',r.cons],...validas(r)];
-  const cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=1080;cv.height=300+l.length*62+150;
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=1080;cv.height=230+l.length*62+30;
   const txt=(t,px,py,cor,tam,peso='400',max=1000,al='left')=>{x.fillStyle=cor;x.font=`${peso} ${tam}px Arial`;x.textAlign=al;x.fillText(t,px,py,max)};
-  x.fillStyle='#fff';x.fillRect(0,0,1080,cv.height);x.fillStyle='#163D26';x.fillRect(0,0,1080,240);x.fillStyle='#D4A843';x.fillRect(0,240,1080,10);
-  txt('AGROCALC',50,100,'#fff',64,'700');txt(`${r.nome} (${r.tipo})`,50,165,'#D4A843',40,'700',980);txt(new Date().toLocaleDateString('pt-BR'),50,215,'#fff',30);
-  l.forEach(([a,b],i)=>{const y=280+i*62;if(i%2==0){x.fillStyle='#F3F4F6';x.fillRect(30,y,1020,62)}txt(a,50,y+42,'#45554b',30,'400',500);txt(b,1030,y+42,'#14231a',32,'700',480,'right')});
-  ['Valores estimados. Consumo do suplemento, não da matéria seca total.','Siga a orientação do fabricante e considere a categoria e a pastagem.'].forEach((t,i)=>txt(t,50,cv.height-75+i*36,'#56645b',26));
+  x.fillStyle='#fff';x.fillRect(0,0,1080,cv.height);x.fillStyle='#163D26';x.fillRect(0,0,1080,170);x.fillStyle='#D4A843';x.fillRect(0,170,1080,10);
+  txt(`${r.nome} (${r.tipo})`,50,80,'#D4A843',44,'700',980);txt(new Date().toLocaleDateString('pt-BR'),50,135,'#fff',30);
+  l.forEach(([a,b],i)=>{const y=210+i*62;if(i%2==0){x.fillStyle='#F3F4F6';x.fillRect(30,y,1020,62)}txt(a,50,y+42,'#45554b',30,'400',500);txt(b,1030,y+42,'#14231a',32,'700',480,'right')});
   cv.toBlob(async blob=>{
     const file=new File([blob],'agrocalc.png',{type:'image/png'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name=='AbortError')return}}
