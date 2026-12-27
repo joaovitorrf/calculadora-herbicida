@@ -35,7 +35,8 @@ main{max-width:560px;margin:0 auto;padding:18px 16px}
 .info strong{display:block;font-size:1.65rem;margin:4px 0;white-space:nowrap}
 .info p{font-size:.85rem;color:var(--suave)}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.tile{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;color:var(--verde);text-decoration:none;font-weight:700;font-size:1.05rem;border-radius:18px;border:1.5px solid var(--linha);box-shadow:0 6px 16px rgba(19,38,26,.1)}
+.tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:13px}
+.tile{padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#fff;color:var(--verde);text-decoration:none;font-weight:700;font-size:1.05rem;border-radius:18px;border:1.5px solid var(--linha);box-shadow:0 6px 16px rgba(19,38,26,.1)}
 .tile span{display:grid;place-items:center;width:68px;height:68px;border-radius:20px;background:var(--verde);color:#fff}
 .tile svg{width:38px;height:38px}
 .tile:active{transform:scale(.97)}
@@ -58,14 +59,8 @@ footer a{color:inherit}
   </div>
   <!-- Nova função = mais um <a class="tile"> aqui dentro -->
   <nav class="grade">
-    <a class="tile" href="/calculadora.html">
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></span>
-      Calculadora Herbicida
-    </a>
-    <a class="tile" href="/bovinos.html">
-      <span aria-hidden="true" style="font-size:38px">🐂</span>
-      CCA
-    </a>
+    <a class="tile" href="/calculadora.html"><img src="/icons/btn-herbicida.jpg" alt="" width="480" height="480">Herbicida</a>
+    <a class="tile" href="/bovinos.html"><img src="/icons/btn-bovinos.jpg" alt="" width="480" height="480">AGROCALC</a>
   </nav>
   <footer>Cotação: <a href="https://docs.awesomeapi.com.br/">AwesomeAPI</a>. Clima: <a href="https://open-meteo.com/">Open-Meteo.com</a></footer>
 </main>

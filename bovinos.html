@@ -42,7 +42,7 @@ button.s{background:#e2e7e3;color:var(--e)}nav button[aria-selected=true]{backgr
 <div class="acoes"><button id="salvar">Salvar simulação</button><button class="s" id="exemplo">Usar exemplo de teste</button><button class="s" id="limpar">Limpar</button></div></section>
 <section aria-live="polite"><h2>📊 Resultados</h2><div id="res"></div></section>
 <section><h2>🧾 Orçamento e relatório</h2><div class="g"><label>Cliente<input id="cliente"></label><label>Consultor<input id="consultor"></label><label>Validade (dias)<input id="validade" inputmode="numeric" value="7"></label></div>
-<div class="acoes"><button id="pdf">Relatório em PDF</button><button id="orc">Orçamento em PDF</button><button id="zap">Enviar no WhatsApp</button></div></section>
+<div class="acoes"><button id="pdf">Relatório em PDF</button><button id="orc">Orçamento em PDF</button><button id="img">Compartilhar imagem</button><button class="s" id="zap">Enviar texto no WhatsApp</button></div></section>
 </div>
 
 <div id="comp" hidden>
@@ -59,7 +59,7 @@ button.s{background:#e2e7e3;color:var(--e)}nav button[aria-selected=true]{backgr
 'use strict';
 const $=s=>document.querySelector(s);
 const LOTE=[['cat','Categoria',['Bezerro','Novilha','Garrote','Boi','Vaca']],['qtd','Quantidade de animais'],['peso','Peso vivo médio (kg)'],['dias','Período (dias)']];
-const PROD=[['nome','Nome do produto'],['tipo','Tipo',['Mineral','Proteinado','Proteico-energético','Ração']],['un','Unidade de consumo',['g/cabeça/dia','g/kg de peso vivo','% do peso vivo']],['cons','Consumo do fabricante'],['emb','Embalagem (kg)'],['preco','Preço da embalagem (R$)']];
+const PROD=[['nome','Nome do produto'],['tipo','Tipo',['Mineral','Proteinado','Proteico-energético','Ração']],['un','Unidade de consumo',['g/cabeça/dia','g/kg de peso vivo','% do peso vivo']],['cons','Consumo do fabricante'],['emb','Embalagem (kg)'],['preco','Preço da embalagem (R$, opcional)']];
 const campos=(lista,pre)=>lista.map(([id,t,op])=>`<label>${t}${op?`<select id="${pre}${id}">${op.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="${pre}${id}" ${id=='nome'?'':'inputmode="decimal"'}>`}</label>`).join('');
 $('#lote').innerHTML=campos(LOTE,'');$('#p0').innerHTML=campos(PROD,'p0');
 $('#prods').innerHTML=[1,2,3].map(i=>`<section><h2>Produto ${'ABC'[i-1]}</h2><div class="g">${campos(PROD,'p'+i)}</div></section>`).join('');
@@ -72,25 +72,27 @@ const val=id=>$('#'+id).value;
 
 function calcular(i){
   const q=num(val('qtd')),p=num(val('peso')),d=num(val('dias')),k='p'+i;
-  const c=num(val(k+'cons')),emb=num(val(k+'emb')),preco=num(val(k+'preco'));
+  const c=num(val(k+'cons')),emb=num(val(k+'emb')),temPreco=val(k+'preco').trim()!=='',preco=temPreco?num(val(k+'preco')):null;
   const e=[];
   if(!(Number.isInteger(q)&&q>0))e.push('quantidade (número inteiro)');
   if(!(p>0))e.push('peso');
   if(!(Number.isInteger(d)&&d>0&&d<=3650))e.push('período (1 a 3650 dias)');
   if(!(c>0))e.push('consumo');
   if(!(emb>0))e.push('peso da embalagem');
-  if(!(preco>0))e.push('preço');
+  if(temPreco&&!(preco>0))e.push('preço');
   if(e.length)return {erro:'Preencha corretamente: '+e.join(', ')+'.'};
   const u=$('#'+k+'un').selectedIndex;
   const ind=u==0?c/1000:u==1?p*c/1000:p*c/100,lote=ind*q,total=lote*d,sacos=Math.ceil(total/emb-1e-9);
-  return {nome:val(k+'nome')||'Produto',tipo:val(k+'tipo'),cons:val(k+'cons')+' '+val(k+'un'),q,p,d,ind,lote,total,sacos,dia:ind*preco/emb,invest:sacos*preco};
+  return {nome:val(k+'nome')||'Produto',tipo:val(k+'tipo'),cons:val(k+'cons')+' '+val(k+'un'),q,p,d,ind,lote,total,sacos,dia:temPreco?ind*preco/emb:null,invest:temPreco?sacos*preco:null};
 }
 const linhas=r=>[
   ['Consumo diário por animal',`${f(r.ind*1000,1)} g (${f(r.ind,3)} kg)`],['Consumo diário do lote',f(r.lote)+' kg'],
   ['Consumo semanal do lote',f(r.lote*7)+' kg'],['Consumo mensal do lote (30 dias)',f(r.lote*30)+' kg'],
   ['Consumo total do período',f(r.total)+' kg'],['Sacos necessários',f(r.sacos)],
-  ['Custo diário por animal',rs(r.dia)],['Custo mensal por animal',rs(r.dia*30)],['Custo diário do lote',rs(r.dia*r.q)],
-  ['Investimento em sacos',rs(r.invest)]];
+  ['Custo diário por animal',din(r.dia)],['Custo mensal por animal',din(r.dia,30)],['Custo diário do lote',din(r.dia,r.q)],
+  ['Investimento em sacos',din(r.invest)]];
+const din=(v,m=1)=>v==null?'—':rs(v*m);
+const validas=r=>linhas(r).filter(x=>x[1]!='—');
 
 function comparar(){
   const rs3=[1,2,3].filter(i=>['cons','emb','preco'].some(c=>val('p'+i+c))).map(i=>({i,...calcular(i)}));
@@ -99,14 +101,30 @@ function comparar(){
   const L=ok.map(linhas),menor=(a,c)=>a.reduce((m,r)=>r[c]<m[c]?r:m);
   const barras=(t,c,fm)=>{const a=ok.filter(r=>r[c]!=null),max=Math.max(...a.map(r=>r[c]));return a.length?`<h2>${t}</h2>`+a.map(r=>`<div class="barra">${esc(r.nome)}: ${fm(r[c])}<i style="width:${r[c]/max*100}%"></i></div>`).join(''):''};
   $('#tab').innerHTML=erros+`<div class="rolar"><table><tr><th></th>${ok.map(r=>`<th>${esc(r.nome)}<br><small>${r.tipo}</small></th>`).join('')}</tr>${L[0].map((x,j)=>`<tr><td>${x[0]}</td>${L.map(l=>`<td>${l[j][1]}</td>`).join('')}</tr>`).join('')}</table></div>`
-  +(ok.length>1?`<p><b>Menor custo diário por animal:</b> ${esc(menor(ok,'dia').nome)}</p>`:'')
+  +(ok.filter(r=>r.dia!=null).length>1?`<p><b>Menor custo diário por animal:</b> ${esc(menor(ok.filter(r=>r.dia!=null),'dia').nome)}</p>`:'')
   +barras('Consumo total','total',v=>f(v)+' kg')+barras('Investimento','invest',rs);
 }
 let atual;
+function imagem(){
+  const r=atual;if(r.erro)return alert(r.erro);
+  const l=[['Cliente',val('cliente')||'-'],['Consultor',val('consultor')||'-'],['Categoria',val('cat')],['Animais',f(r.q)],['Peso médio',f(r.p)+' kg'],['Período',r.d+' dias'],['Consumo do fabricante',r.cons],...validas(r)];
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=1080;cv.height=300+l.length*62+150;
+  const txt=(t,px,py,cor,tam,peso='400',max=1000,al='left')=>{x.fillStyle=cor;x.font=`${peso} ${tam}px Arial`;x.textAlign=al;x.fillText(t,px,py,max)};
+  x.fillStyle='#fff';x.fillRect(0,0,1080,cv.height);x.fillStyle='#163D26';x.fillRect(0,0,1080,240);x.fillStyle='#D4A843';x.fillRect(0,240,1080,10);
+  txt('AGROCALC',50,100,'#fff',64,'700');txt(`${r.nome} (${r.tipo})`,50,165,'#D4A843',40,'700',980);txt(new Date().toLocaleDateString('pt-BR'),50,215,'#fff',30);
+  l.forEach(([a,b],i)=>{const y=280+i*62;if(i%2==0){x.fillStyle='#F3F4F6';x.fillRect(30,y,1020,62)}txt(a,50,y+42,'#45554b',30,'400',500);txt(b,1030,y+42,'#14231a',32,'700',480,'right')});
+  ['Valores estimados. Consumo do suplemento, não da matéria seca total.','Siga a orientação do fabricante e considere a categoria e a pastagem.'].forEach((t,i)=>txt(t,50,cv.height-75+i*36,'#56645b',26));
+  cv.toBlob(async blob=>{
+    const file=new File([blob],'agrocalc.png',{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name=='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+    alert('Imagem baixada. Anexe no WhatsApp.');
+  },'image/png');
+}
 function atualizar(){
   const r=atual=calcular(0),c=num(val('p0cons')),u=$('#p0un').selectedIndex;
   $('#equiv').textContent=u==1&&c>0?`${f(c,3)} g/kg equivale a ${f(c/10,4)}% do peso vivo.`:'';
-  $('#res').innerHTML=r.erro?`<p class="erro">${r.erro}</p>`:`<div class="g r">${linhas(r).map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>`;
+  $('#res').innerHTML=r.erro?`<p class="erro">${r.erro}</p>`:`<div class="g r">${validas(r).map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div>`;
   comparar();
 }
 const ler=()=>{try{return JSON.parse(localStorage.getItem('agrocalc'))||[]}catch(e){return []}};
@@ -118,9 +136,10 @@ function historico(){
 function aba(a){for(const id of ['calc','comp','hist'])$('#'+id).hidden=id!=a;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.a==a));if(a=='hist')historico()}
 function documento(orcamento){
   const r=atual;if(r.erro)return alert(r.erro);
+  if(orcamento&&r.invest==null)return alert('Para o orçamento, informe o preço da embalagem.');
   const validade=num(val('validade'));if(orcamento&&!(validade>0))return alert('Informe a validade em dias.');
   const l=orcamento?[['Produto',`${r.nome} (${r.tipo})`],['Quantidade de sacos',f(r.sacos)],['Preço por saco',rs(r.invest/r.sacos)],['Total do orçamento',rs(r.invest)],['Lote',`${r.q} animais, ${r.d} dias`],['Validade',validade+' dias']]
-    :[['Produto',`${r.nome} (${r.tipo})`],['Lote',`${r.q} ${val('cat').toLowerCase()}(s), ${f(r.p)} kg`],['Consumo do fabricante',r.cons],...linhas(r)];
+    :[['Produto',`${r.nome} (${r.tipo})`],['Lote',`${r.q} ${val('cat').toLowerCase()}(s), ${f(r.p)} kg`],['Consumo do fabricante',r.cons],...validas(r)];
   $('#rel').innerHTML=`<h1>AGROCALC — ${orcamento?'Orçamento':'Relatório'}</h1><p>Data: ${new Date().toLocaleDateString('pt-BR')}<br>Cliente: ${esc(val('cliente')||'-')}<br>Consultor: ${esc(val('consultor')||'-')}</p><table>${l.map(([a,b])=>`<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table><p class="nota">Valores estimados. O consumo é do suplemento, não da matéria seca total. Siga a orientação do fabricante e considere a categoria e a pastagem.</p>`;
   print();
 }
@@ -133,14 +152,15 @@ document.addEventListener('click',e=>{
   if(d.abrir){for(const [k,v] of Object.entries(ler()[d.abrir].v))if($('#'+k))$('#'+k).value=v;atualizar();aba('calc')}
   if(d.apagar){const a=ler();a.splice(d.apagar,1);gravar(a);historico()}
   if(b.id=='salvar'){if(atual.erro)return alert(atual.erro);
-    const ok=gravar([{t:`${new Date().toLocaleString('pt-BR')} · ${atual.nome} · ${atual.q} animais · ${rs(atual.invest)}`,v:estado()},...ler()].slice(0,50));
+    const ok=gravar([{t:`${new Date().toLocaleString('pt-BR')} · ${atual.nome} · ${atual.q} animais ${atual.invest==null?'':'· '+rs(atual.invest)}`,v:estado()},...ler()].slice(0,50));
     alert(ok?'Simulação salva.':'Não foi possível salvar neste aparelho.')}
   if(b.id=='limpar'){document.querySelectorAll('input:not(#validade)').forEach(x=>x.value='');document.querySelectorAll('select').forEach(x=>x.selectedIndex=0);atualizar()}
   if(b.id=='exemplo'){Object.entries({qtd:'10',peso:'150',dias:'60',p0cons:'0,5',p0emb:'30',p0preco:'90'}).forEach(([k,v])=>$('#'+k).value=v);$('#p0un').selectedIndex=2;$('#cat').selectedIndex=0;atualizar()}
   if(b.id=='pdf')documento(false);
   if(b.id=='orc')documento(true);
+  if(b.id=='img')imagem();
   if(b.id=='zap'){const r=atual;if(r.erro)return alert(r.erro);
-    open('https://wa.me/?text='+encodeURIComponent(`*AGROCALC*\nCliente: ${val('cliente')||'-'}\n*${r.nome}* (${r.tipo})\n${r.q} animais, ${r.d} dias\n`+linhas(r).map(x=>x.join(': ')).join('\n')+'\n\nValores estimados. Siga a orientação do fabricante.'),'_blank')}
+    open('https://wa.me/?text='+encodeURIComponent(`*AGROCALC*\nCliente: ${val('cliente')||'-'}\n*${r.nome}* (${r.tipo})\n${r.q} animais, ${r.d} dias\n`+validas(r).map(x=>x.join(': ')).join('\n')+'\n\nValores estimados. Siga a orientação do fabricante.'),'_blank')}
 });
 aba('calc');atualizar();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

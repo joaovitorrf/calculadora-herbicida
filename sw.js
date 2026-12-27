@@ -1,8 +1,10 @@
-const VERSAO = 'calc-herbicida-v4';
+const VERSAO = 'calc-herbicida-v5';
 const ARQUIVOS = [
   '/',
   '/calculadora.html',
   '/bovinos.html',
+  '/icons/btn-herbicida.jpg',
+  '/icons/btn-bovinos.jpg',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
